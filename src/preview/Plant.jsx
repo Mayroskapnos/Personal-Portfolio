@@ -1,104 +1,175 @@
-import { CatmullRomCurve3, DoubleSide, Vector3 } from "three";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { CatmullRomCurve3, Color, DoubleSide, Euler, Matrix4, TubeGeometry, Vector2, Vector3 } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { focalLength } from "./scene/calibration";
 
-const stems = [
+// Branch control points use the same picture coordinates as the plant anchor.
+// The last component brings the trailing stems forward over the shelf.
+const vines = [
   [
-    [0, 61, 0],
-    [-60, 130, 0],
-    [-107, 119, -10],
-    [-128, 45, 17],
-    [-143, -70, 20],
+    [100, 138, 12],
+    [59, 78, 13],
+    [14, 93, 26],
+    [-7, 173, 32],
+    [-8, 262, 38],
   ],
   [
-    [0, 64, 0],
-    [-41, 120, 0],
-    [-57, 100, 17],
-    [-81, 25, 55],
-    [-89, -112, 53],
+    [100, 139, 18],
+    [68, 87, 30],
+    [40, 125, 68],
+    [31, 220, 94],
+    [23, 286, 86],
   ],
   [
-    [0, 60, 0],
-    [25, 195, -10],
-    [67, 206, 0],
-    [96, 239, -10],
+    [107, 134, 20],
+    [117, 65, 17],
+    [153, 32, -4],
+    [223, 7, -13],
   ],
   [
-    [0, 62, 0],
-    [40, 125, 44],
-    [69, 63, 70],
-    [54, -54, 65],
-    [-39, -184, 42],
+    [109, 133, 16],
+    [132, 97, 32],
+    [150, 135, 85],
+    [155, 227, 98],
+    [129, 301, 110],
+    [71, 388, 108],
   ],
   [
-    [0, 60, 0],
-    [24, 131, 12],
-    [82, 122, 10],
-    [102, 28, 12],
+    [120, 133, 8],
+    [164, 77, 21],
+    [194, 89, 47],
+    [206, 164, 63],
   ],
   [
-    [0, 61, 0],
-    [-16, 113, -10],
-    [-50, 161, 22],
-    [-47, 206, 20],
+    [110, 142, 0],
+    [88, 98, 6],
+    [70, 38, 29],
+    [80, -26, 13],
   ],
-].map((points) => new CatmullRomCurve3(points.map((p) => new Vector3(...p))));
+  [
+    [117, 125, 12],
+    [110, 49, 7],
+    [134, -13, -12],
+  ],
+  [
+    [121, 142, 20],
+    [107, 111, 70],
+    [92, 178, 87],
+    [140, 238, 92],
+    [120, 290, 98],
+  ],
+].map(
+  (points) =>
+    new CatmullRomCurve3(
+      points.map(
+        ([x, y, z]) =>
+          new Vector3(x - 113 + ((836 - x) * z) / focalLength, 198 - y - ((470.5 - y) * z) / focalLength, z),
+      ),
+    ),
+);
 
-// Fold each leaf along its central vein, widening toward the stem.
-const leafVertices = new Float32Array([
-  0, 20, 0, -9, 11, 0, 0, 8, 4, 9, 11, 0, -12, -3, -1, 0, -4, 4, 12, -3, -1, -8, -14, -4, 0, -14, 0, 8, -14,
-  -4, 0, -25, -6,
-]);
-const leafFaces = [
-  0, 1, 2, 0, 2, 3, 1, 4, 2, 4, 5, 2, 2, 5, 3, 5, 6, 3, 4, 7, 5, 7, 8, 5, 5, 8, 6, 8, 9, 6, 7, 10, 8, 8, 10,
-  9,
-];
+const pot = [
+  [0, -6],
+  [44, -6],
+  [49, -4],
+  [52, 4],
+  [64, 65],
+  [65, 72],
+  [63, 74],
+  [60, 73],
+  [58, 65],
+  [0, 64],
+].map(([r, y]) => new Vector2(r, y));
 
-function Leaf({ point, side, index }) {
-  const size = 1 - index * 0.035;
-  return (
-    <mesh
-      position={point}
-      rotation={[0.65 * Math.sin(index), 0.35 * Math.sin(index), side * (1.17 - index * 0.055)]}
-      scale={size}
-    >
-      <bufferGeometry
-        onUpdate={(g) => {
-          g.setIndex(leafFaces);
-          g.computeVertexNormals();
-        }}
-      >
-        <bufferAttribute attach="attributes-position" args={[leafVertices, 3]} />
-      </bufferGeometry>
-      <meshStandardMaterial
-        color={["#456527", "#244928", "#527e30"][index % 3]}
-        roughness={0.5}
-        side={DoubleSide}
-      />
-    </mesh>
-  );
+// A curved heart-shaped blade with two rolled lobes and a raised central vein.
+// Share this mesh across the entire plant, including the small terminal leaves.
+function leafSurface() {
+  const positions = [],
+    colors = [],
+    indices = [];
+  const widths = [0.18, 0.74, 0.98, 1, 0.94, 0.81, 0.66, 0.49, 0.32, 0.17, 0.012];
+  const across = [-1, -0.65, -0.1, 0, 0.1, 0.65, 1];
+  widths.forEach((width, row) => {
+    const t = row / (widths.length - 1);
+    across.forEach((u, col) => {
+      const lobe = Math.sin(Math.abs(u) * Math.PI) * Math.max(0, 1 - t * 3);
+      positions.push(
+        17 * width * u + 2.5 * t * t,
+        -45 * t + 5 * lobe,
+        width * (5.5 - Math.abs(u) * 5 + (u === 0 ? 1 : 0)) - 8 * t ** 3,
+      );
+      const shade = u === 0 ? 1.32 : 0.79 + 0.2 * u + Math.sin(t * Math.PI) * 0.2;
+      colors.push(shade, shade, shade);
+      if (row && col) {
+        const d = row * across.length + col;
+        const b = d - across.length;
+        indices.push(b - 1, d - 1, b, d - 1, d, b);
+      }
+    });
+  });
+  return { positions: new Float32Array(positions), colors: new Float32Array(colors), indices };
 }
 
+const blade = leafSurface();
+const foliage = vines.flatMap((curve, branch) => {
+  const count = [7, 9, 7, 12, 6, 6, 5, 6][branch];
+  return Array.from({ length: count }, (_, i) => {
+    const t = 0.14 + (0.855 * i) / (count - 1);
+    const point = curve.getPointAt(t);
+    const side = (branch + i) % 2 ? 1 : -1;
+    const seed = i * 7.72 + branch * 3.19;
+    const scale = (1.03 + 0.21 * Math.sin(seed)) * (1 - 0.46 * t ** 2);
+    const low = Math.max(0, Math.min(1, (55 - point.y) / 180));
+    const tilt = side * (0.81 + 0.6 * Math.cos(seed * 1.4));
+    const matrix = new Matrix4()
+      .makeRotationFromEuler(new Euler(0.45 * Math.sin(seed * 2.6), 0.69 * Math.cos(seed * 1.7), tilt))
+      .scale(new Vector3(scale * (1.05 + 0.19 * Math.cos(seed)), scale, scale))
+      .setPosition(point);
+    const color = new Color(["#386530", "#31542d", "#738633", "#44712c"][i % 4]);
+    color.lerp(new Color("#e6aa30"), low * (0.65 + 0.25 * Math.sin(seed)));
+    return { matrix, color };
+  });
+});
+
 export function HangingPlant() {
+  const leaves = useRef();
+  const stems = useMemo(() => {
+    const parts = vines.map((curve) => new TubeGeometry(curve, 32, 1.3, 5, false));
+    const geometry = mergeGeometries(parts);
+    parts.forEach((part) => part.dispose());
+    return geometry;
+  }, []);
+  useEffect(() => () => stems.dispose(), [stems]);
+  useLayoutEffect(() => {
+    foliage.forEach(({ matrix, color }, i) => {
+      leaves.current.setMatrixAt(i, matrix);
+      leaves.current.setColorAt(i, color);
+    });
+    leaves.current.instanceMatrix.needsUpdate = true;
+    leaves.current.instanceColor.needsUpdate = true;
+  }, []);
+
   return (
-    <group>
-      <mesh position-y={39}>
-        <cylinderGeometry args={[60, 43, 82, 32]} />
-        <meshStandardMaterial color="#31202a" metalness={0.5} roughness={0.4} />
+    <group name="HangingPlant">
+      <mesh position-x={15}>
+        <latheGeometry args={[pot, 40]} />
+        <meshStandardMaterial color="#34252c" metalness={0.37} roughness={0.38} />
       </mesh>
-      {stems.map((curve, i) => (
-        <group key={i}>
-          <mesh>
-            <tubeGeometry args={[curve, 28, 1.65, 5, false]} />
-            <meshStandardMaterial color="#67762d" />
-          </mesh>
-          {Array.from({ length: 10 }, (_, j) => {
-            const side = j % 2 === 0 ? -1 : 1;
-            const pos = curve.getPointAt(0.22 + j * 0.085);
-            pos.x += side * 12;
-            pos.y -= 9;
-            return <Leaf key={j} point={pos} side={side} index={j} />;
-          })}
-        </group>
-      ))}
+      <mesh geometry={stems}>
+        <meshStandardMaterial color="#875b29" roughness={0.56} />
+      </mesh>
+      <instancedMesh ref={leaves} args={[undefined, undefined, foliage.length]}>
+        <bufferGeometry
+          onUpdate={(geometry) => {
+            geometry.setIndex(blade.indices);
+            geometry.computeVertexNormals();
+          }}
+        >
+          <bufferAttribute attach="attributes-position" args={[blade.positions, 3]} />
+          <bufferAttribute attach="attributes-color" args={[blade.colors, 3]} />
+        </bufferGeometry>
+        <meshStandardMaterial vertexColors side={DoubleSide} roughness={0.37} />
+      </instancedMesh>
     </group>
   );
 }
