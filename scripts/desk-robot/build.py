@@ -114,6 +114,16 @@ spill_map(speaker, 58, 58, lambda x, y: np.hypot(x, y) - 21.2)
 # hierarchy and can be removed or repositioned without editing the character.
 surfaces = defaultdict(lambda: ([], [], []))
 assembly = "Robot"
+head_frame = frame(1076, 337, 150, .235, -.53, .235)
+# Bind frames are in the same model space as the original authored surfaces.
+# The eye pivot follows the local axes of the visor, centred on the two arcs.
+pivots = {
+    "Robot": (None, Matrix.Identity(4)),
+    "Laptop": (None, Matrix.Identity(4)),
+    "TorsoPivot": ("Robot", T(at(1096, 476, 64))),
+    "HeadPivot": ("TorsoPivot", T(at(1085, 370, 135))),
+    "EyesPivot": ("HeadPivot", head_frame @ T((0, -4.5 - 1.75, 69.1))),
+}
 
 
 def emit(matrix, material, verts, faces, uv_size=None):
@@ -202,7 +212,9 @@ def logo(matrix, mat):
 
 
 def helmet():
-    head = frame(1076, 337, 150, .235, -.53, .235)
+    global assembly
+    assembly = "HeadPivot"
+    head = head_frame
     # Two radiused crown mouldings with a recessed circumferential trim channel.
     panel(head, ceramic, [(-62, 33, 25, 19), (-60, 49, 39, 27), (-55, 60, 48, 34),
                           (-47, 68, 56, 38), (-36, 74, 62, 40), (-24, 76, 64.7, 42),
@@ -221,12 +233,14 @@ def helmet():
     panel(glass, visor, [(62, 59.9, 44.6, 19), (64, 59, 44, 18.5), (65.5, 57, 42, 17.5),
                          (67, 52, 38, 17), (68, 43, 29, 15), (68.5, 29, 20, 12)], 12, (120, 94))
     for sign in (-1, 1):
+        assembly = "EyesPivot"
         arc = [(23 * sign + 10.5 * cos(i * pi / 20), -7 + 10.5 * sin(i * pi / 20), 69.1)
                for i in range(21)]
         tube(glass, amber, arc, 2.52, 10)
         tube(glass, hot, [(x, y, z + 1.14) for x, y, z in arc], 1.94, 10)
         for end in (arc[0], arc[-1]):
             ball(glass @ T(end) @ T((0, 0, 1.14)), hot, (1.96, 1.96, 1.96), 10, 6)
+        assembly = "HeadPivot"
         ear = head @ T((sign * 68, -11, 6)) @ rotation("Y", sign * 1.47)
         lathe(ear, carbon, [(-4, 26), (0, 31), (3, 32), (8, 32), (10, 30), (11, 29)], 44)
         lathe(ear, alloy, [(8, 29), (10, 30), (14, 30), (17, 29), (19, 27)], 44)
@@ -238,6 +252,8 @@ def helmet():
 
 
 def torso():
+    global assembly
+    assembly = "TorsoPivot"
     body = frame(1091, 443, 94, .08, -.43, .04)
     neck = axial(at(1091, 419, 96), at(1083, 388, 133))
     lathe(neck, carbon, [(0, 18), (3, 21), (11, 21), (13, 18), (51, 17)])
@@ -247,6 +263,7 @@ def torso():
                         (22, 41, 36, 17), (30, 37, 33, 15), (34, 30, 30, 13),
                         (35.5, 20, 25, 10)])
     logo(body @ T((-3, 7, 36.2)), seam)
+    assembly = "Robot"
     pelvis = frame(1096, 476, 64, 0, -.32)
     panel(pelvis, carbon, [(-29, 33, 10, 8), (-18, 44, 13, 11), (19, 44, 13, 11),
                            (29, 36, 11, 9)])
@@ -356,9 +373,16 @@ def arm(deck, side):
 
 def export():
     parents = {}
-    for label in ("Robot", "Laptop"):
+    bind = {}
+    axes = basis((1, 0, 0), (0, 0, 1), (0, -1, 0))
+    for label, (parent, model_frame) in pivots.items():
+        bind[label] = axes @ model_frame @ axes.inverted()
+        bind[label].translation *= .001
         parents[label] = bpy.data.objects.new(label, None)
         bpy.context.collection.objects.link(parents[label])
+        if parent:
+            parents[label].parent = parents[parent]
+            parents[label].matrix_basis = bind[parent].inverted() @ bind[label]
     for (name, mat), (verts, faces, uvs) in surfaces.items():
         mesh = bpy.data.meshes.new(f"{name} {mat.name}")
         mesh.from_pydata(verts, [], faces)
@@ -374,6 +398,8 @@ def export():
         obj = bpy.data.objects.new(mesh.name, mesh)
         bpy.context.collection.objects.link(obj)
         obj.parent = parents[name]
+        # Rigid inverse bind: leave every vertex, normal and UV untouched.
+        obj.matrix_basis = bind[name].inverted()
     OUT.parent.mkdir(exist_ok=True, parents=True)
     result = bpy.ops.export_scene.gltf(
         filepath=str(OUT), export_format="GLB", export_yup=True, export_animations=False,

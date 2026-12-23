@@ -2,6 +2,7 @@ import React from "react";
 import { RoundedBox, useGLTF } from "@react-three/drei";
 import { AdditiveBlending } from "three";
 import { focalLength, pixel } from "./calibration";
+import { useRobotMotion } from "./useRobotMotion";
 
 function Anchor({ x, y, depth, children, ...props }) {
   return (
@@ -44,6 +45,7 @@ function LedgeLight({ x, y, color, width }) {
 
 export function SeatedRobot() {
   const { scene } = useGLTF(`${import.meta.env.BASE_URL}models/desk-robot/seated-ag.glb`, false, false);
+  const model = useRobotMotion(scene);
   return (
     <group>
       <pointLight position={pixel(959, 337, 324)} color="#ff9141" intensity={52000} />
@@ -60,7 +62,7 @@ export function SeatedRobot() {
       <LedgeLight x={810} y={504} color={[1, 0.43, 0.05]} width={26} />
       <LedgeLight x={1190} y={498} color={[0.78, 0.14, 1]} width={67} />
       {/* The GLB is in metres. Its seat origin is shared by the robot and laptop. */}
-      <primitive object={scene} position={pixel(1080, 490, 100)} scale={1000} dispose={null} />
+      <primitive object={model} position={pixel(1080, 490, 100)} scale={1000} dispose={null} />
     </group>
   );
 }
