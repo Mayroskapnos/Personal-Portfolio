@@ -56,10 +56,11 @@
   position: relative;
   color: #f9f8fb;
   background:
-    radial-gradient(ellipse at 42% 68%, #ff8e2469 0, #71383345 12%, transparent 36%),
-    radial-gradient(ellipse at 65% 42%, #32305a99, transparent 56%),
-    radial-gradient(ellipse at 100% 95%, #3c1846a8, transparent 48%),
-    linear-gradient(144deg, #09080e, #0d0e19 50%, #0c0812);
+    radial-gradient(ellipse 32% 30% at 43% 68%, #fa822552, #75373833 41%, transparent),
+    radial-gradient(ellipse 45% 51% at 63% 41%, #302f5594, transparent),
+    radial-gradient(ellipse 40% 27% at 95% 100%, #43124585, transparent),
+    radial-gradient(ellipse 27% 32% at 0% 100%, #702d2680, transparent),
+    linear-gradient(142deg, #08070d, #0d0e19 50%, #0c0812);
 }
 /* Render the UI at twice its physical size before Drei projects it. */
 .desk-screen.projected {
@@ -108,18 +109,13 @@
   text-align: left;
   gap: 14px;
 }
-.desk-brand > span:first-child {
-  font:
-    bold 40px/1 Arial,
-    sans-serif;
-  letter-spacing: -4px;
+.desk-mark {
+  width: 56px;
+  height: 33px;
 }
-.desk-brand sup {
-  color: #41cfef;
-  font-size: 15px;
-  top: -1.6em;
-}
-.desk-brand > span + span {
+.desk-brand > span {
+  -webkit-text-stroke: 0.35px;
+  letter-spacing: -0.5px;
   font-weight: 500;
   font-size: 16px;
   border-left: 1px solid #ffffff24;
@@ -129,12 +125,24 @@
 .desk-brand small {
   display: block;
   color: #a7a4b9;
+  -webkit-text-stroke: 0;
+  letter-spacing: 0;
   margin-top: 5px;
   font-size: 11px;
   font-weight: 400;
 }
+.projected .desk-brand {
+  transform: translate(2px, 4px) scaleY(1.06);
+}
+.projected .desk-top nav {
+  transform: translate(-4px, -2px);
+}
+.projected .desk-cv {
+  transform: translateY(3px);
+}
 .desk-top nav {
-  gap: 42px;
+  gap: 46px;
+  letter-spacing: -0.45px;
   font-size: 16px;
 }
 .desk-top nav button {
@@ -155,13 +163,15 @@
 .desk-cv {
   font-size: 14px;
   gap: 7px;
-  padding: 7px 15px;
+  padding: 7px 16px;
+  letter-spacing: -0.25px;
+  -webkit-text-stroke: 0.22px;
   border-radius: 24px;
   border: 1px solid var(--amber);
 }
 .desk-hero {
   position: absolute;
-  top: 122px;
+  top: 125px;
   left: 49px;
 }
 .desk-label {
@@ -170,10 +180,11 @@
   gap: 6px;
   font-weight: 500;
   font-size: 12px;
-  letter-spacing: 1px;
+  letter-spacing: 0.75px;
+  -webkit-text-stroke: 0.25px;
   border: 1px solid #ffffff15;
   border-radius: 16px;
-  padding: 3px 8px;
+  padding: 3px 5px;
 }
 .desk-label svg {
   color: var(--amber);
@@ -184,39 +195,60 @@
   font-weight: 700;
   line-height: 1.18;
   letter-spacing: -2px;
-  margin: 18px 0 22px;
+  margin: 16px 0 24px;
+}
+.projected .desk-hero h1 {
+  transform: scaleY(1.06) skewY(-0.45deg);
+  transform-origin: left top;
+  line-height: 1.14;
+  margin-bottom: 27px;
+}
+.projected .desk-hero h1 span {
+  display: inline-block;
+  transform-origin: left center;
+  transform: scaleX(1.115);
 }
 .desk-hero h1 span {
   color: transparent;
-  background: linear-gradient(95deg, #ffad00, #ff631a 30%, #ee398d 60%, #bb47ff 95%);
+  background: linear-gradient(100deg, #ff9f00 2%, #ff651c 29%, #f13990 54%, #c347fc 82%, #ae38f5);
   background-clip: text;
 }
 .desk-hero p {
   font-size: 16px;
-  line-height: 1.35;
+  line-height: 1.31;
   border-left: 4px solid var(--amber);
   padding-left: 15px;
 }
+.projected .desk-hero p {
+  transform-origin: left top;
+  transform: scaleX(0.92) skewY(-1deg);
+}
+.projected .desk-actions {
+  transform: skewY(-0.7deg);
+  transform-origin: left;
+}
 .desk-actions {
-  margin-top: 28px;
+  margin-top: 27px;
   gap: 18px;
 }
 .desk-actions button {
   min-height: 44px;
-  width: 113px;
+  width: 117px;
   justify-content: center;
   font-weight: 500;
   font-size: 15px;
-  gap: 12px;
+  gap: 11px;
+  letter-spacing: -0.3px;
+  -webkit-text-stroke: 0.25px;
   border-radius: 24px;
   border: 1px solid #aaa1b0;
   background-color: #0c0b1399;
 }
 .desk-actions button:first-child {
   color: #120a04;
-  width: 171px;
+  width: 174px;
   border: none;
-  background: linear-gradient(115deg, #ff8800, #ff9e14);
+  background: linear-gradient(120deg, #ff8500, #ff970e);
   box-shadow: 0 0 32px #ff780045;
 }
 .desk-actions button:first-child:hover {
@@ -225,19 +257,23 @@
 .desk-code {
   position: absolute;
   left: 524px;
-  top: 141px;
+  top: 140px;
   width: 286px;
   height: 236px;
-  border: 2px solid #ba88eb;
+  border: 2px solid #af88d8;
+  border-right-color: #9c58cf73;
   border-left-color: #ed6bff;
   border-bottom-color: #e347fa;
-  background: linear-gradient(#121326, #2e142cd9);
+  background: linear-gradient(155deg, #111426 15%, #251630aa 69%, #52234ba1);
   border-radius: 21px;
   overflow: hidden;
-  box-shadow: -2px 3px 14px #b53eb52b;
+  box-shadow:
+    -2px 3px 14px #b53eb52b,
+    inset 3px -4px 18px #ce6cff13;
 }
 .desk-code > div {
-  background: #ffffff10;
+  background: #928bae24;
+  -webkit-text-stroke: 0.22px;
   display: flex;
   gap: 8px;
   padding: 12px 17px;
@@ -255,9 +291,12 @@
   background: #d3ed4e;
 }
 .desk-code pre {
-  font: 11px/1.65 monospace;
+  font: 600 8.5px/1.65 monospace;
+  text-shadow: 0 0 5px #ca4fe87d;
+  letter-spacing: -0.25px;
+  opacity: 0.8;
   color: #cd97ec;
-  margin: 12px 18px;
+  margin: 9px 18px;
   padding-left: 9px;
   border-left: 1px solid #995aa1;
 }
@@ -266,60 +305,77 @@
 }
 .desk-code em {
   color: #ffa24f;
+  font-style: normal;
 }
 .desk-skills {
   position: absolute;
-  top: 101px;
-  right: 30px;
-  width: 242px;
-  border: 1px solid #8874a970;
+  top: 103px;
+  right: 32px;
+  width: 243px;
+  border: 1px solid #8874a943;
+  border-left-color: #d490cf94;
+  border-top-color: #ac9bac80;
   border-radius: 21px;
   padding: 6px;
-  background: linear-gradient(120deg, #30273b8a, #17142fcc);
+  background: linear-gradient(125deg, #2a263ca1, #121126bd 68%, #211429a3);
+  box-shadow:
+    inset 1px 0 10px #dca2f217,
+    0 12px 30px #04030a44;
 }
 .desk-skills button {
   text-align: left;
   gap: 14px;
   width: 100%;
   min-height: 76px;
+  font-size: 15.5px;
+  -webkit-text-stroke: 0.35px;
   padding: 8px 11px;
   line-height: 1.28;
   font-weight: 500;
   border-bottom: 1px solid #bbb3fc30;
   border-radius: 12px;
-  background: linear-gradient(120deg, #ffffff06, #ffffff02);
+  background: linear-gradient(120deg, #ffffff08, #28264557);
+  box-shadow: 0 4px 6px #05040e44;
 }
 .desk-skills button:last-child {
   border-bottom-color: transparent;
 }
+.desk-skills button:hover {
+  background-color: #ffffff0a;
+}
 .desk-skills svg {
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 0.35;
   color: var(--amber);
   width: 46px;
   height: 46px;
   padding: 8px;
   border-radius: 50%;
-  background: #ffffff07;
+  background: #ffffff09;
 }
 .desk-skills small {
   display: block;
   font-size: 11px;
   margin-top: 5px;
   color: #cbc9db;
+  -webkit-text-stroke: 0;
   font-weight: 400;
 }
 .desk-featured {
   position: absolute;
-  inset: 456px 0 0;
+  inset: 455px 0 0;
   border-top: 1px solid #c780493d;
   padding: 12px 33px 0 42px;
-  background: linear-gradient(#07060e99, #09091288);
+  background: linear-gradient(#08070ed9, #09091264);
 }
 .desk-featured > div:first-child {
   height: 39px;
   justify-content: space-between;
 }
 .desk-featured h2 {
-  font-size: 24px;
+  font-size: 23px;
+  margin-left: 3px;
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -327,25 +383,42 @@
   gap: 8px;
   font-size: 15px;
   color: var(--amber);
-  padding: 7px;
+  padding: 7px 0 7px 7px;
+  -webkit-text-stroke: 0.25px;
 }
 .desk-cards {
   gap: 18px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .desk-cards button {
   display: grid;
-  grid-template-columns: 36% 1fr;
+  grid-template-columns: 36% minmax(0, 1fr);
+  min-width: 0;
   position: relative;
   align-items: center;
-  gap: 15px;
-  height: 136px;
+  gap: 14px;
+  height: 135px;
   flex: 1;
   text-align: left;
-  background: linear-gradient(135deg, #151422b3, #ffffff08);
-  border: 1px solid #f9d4ff2e;
+  background: linear-gradient(115deg, #1d1b2aa6, #0c0e18e6 72%, #1919259c);
+  box-shadow:
+    0 8px 18px #02020830,
+    inset 0 1px 0 #ffffff04;
+  border: 1px solid #ccbadf30;
   border-radius: 16px;
   padding: 10px;
+}
+.projected .desk-cards button:first-child {
+  flex: 0.95;
+}
+.projected .desk-cards button:last-child {
+  background: linear-gradient(120deg, #0b0d17ed 50%, #26132dc2);
+}
+.projected .desk-cards button > span {
+  display: grid;
+  grid-template-rows: 40px 42px auto;
+  padding-top: 5px;
+  align-items: start;
 }
 .desk-art {
   width: 100%;
@@ -361,28 +434,34 @@
 }
 .desk-cards strong {
   display: block;
-  font-family: Centra, sans-serif;
-  line-height: 1.2;
+  font-family: Arial, sans-serif;
+  letter-spacing: -0.3px;
+  -webkit-text-stroke: 0.38px;
+  line-height: 1.23;
   font-size: 15px;
   padding-right: 14px;
   font-weight: 500;
 }
 .desk-cards small {
-  font-size: 11.5px;
+  font-size: 12px;
   display: block;
   line-height: 1.3;
   color: #d1cedd;
-  margin: 8px 0;
+  margin: 7px 0;
+}
+.projected .desk-cards small {
+  margin: 3px 0 0;
+  letter-spacing: -0.15px;
 }
 .desk-tags {
   display: flex;
-  gap: 4px;
-  font-size: 10px;
+  gap: 6px;
+  font-size: 10.5px;
 }
 .desk-tags span {
   background: #ffffff10;
   border-radius: 6px;
-  padding: 3px 6px;
+  padding: 3px 7px;
 }
 .desk-cards button > svg:last-child {
   position: absolute;
@@ -392,6 +471,7 @@
 .desk-pager {
   justify-content: center;
   padding-right: 64px;
+  margin-top: 4px;
 }
 .desk-pager button {
   padding: 10px 4px;

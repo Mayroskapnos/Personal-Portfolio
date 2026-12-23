@@ -5,8 +5,8 @@ import {
   BoxSeam,
   CodeSlash,
   Download,
-  Layers,
-  ShieldLock,
+  Stack,
+  ShieldShaded,
 } from "react-bootstrap-icons";
 import { ProjectArt } from "./ProjectArt";
 
@@ -14,7 +14,7 @@ const projects = [
   {
     title: "EV Charging Security Assessment",
     image: "charging",
-    intro: "Security analysis of EV charging infrastructure with the Flipper Zero.",
+    intro: "Security analysis of EV charging infrastructure using Flipper Zero.",
     tags: ["RFID", "NFC", "RF"],
     detail:
       "My research explores authentication, radio signals and protocols at EV charging touchpoints. The work uses a Flipper Zero, Linux and Python in authorized lab environments.",
@@ -47,13 +47,13 @@ const skills = [
   [
     "Cybersecurity",
     "Pentesting · Analysis · Labs",
-    ShieldLock,
+    ShieldShaded,
     "My work includes offensive security, practical Red Team and Blue Team exercises, and EV charging research.",
   ],
   [
     "DevOps & Cloud",
     "Docker · Git · Infrastructure",
-    Layers,
+    Stack,
     "I use Docker, Git and Linux to develop and run lab environments.",
   ],
   [
@@ -70,6 +70,21 @@ const sections = {
   Experience: "Cybersecurity Erasmus Intern · Campfire Security, Denmark · March–April 2026",
 };
 
+function BrandMark() {
+  return (
+    <svg className="desk-mark" viewBox="0 0 64 36" aria-hidden="true">
+      <path d="M10 24H24" stroke="var(--amber)" strokeWidth="5" />
+      <path
+        d="M3 34 16 3h2l13 31M57 10A14 14 0 1 0 56 29V19H45"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="5.5"
+      />
+      <circle cx="61" cy="3" r="2.4" fill="#40d5ff" />
+    </svg>
+  );
+}
+
 function CodeWindow() {
   return (
     <div className="desk-code" aria-hidden="true">
@@ -79,19 +94,18 @@ function CodeWindow() {
         <i />
       </div>
       <pre>
-        <b>const</b> portfolio = {"{"}
-        {"\n"}
-        {"  "}engineer: <em>"AG"</em>,{"\n"}
-        {"  "}build: [<em>"web"</em>, <em>"IoT"</em>],{"\n"}
-        {"  "}secure: <b>true</b>,{"\n"}
-        {"  "}projects: [{"\n"}
-        {"    "}
-        <em>"Energy"</em>,{"\n"}
-        {"    "}
-        <em>"Security"</em>
-        {"\n"}
-        {"  "}] {"\n"}
-        {"}"}
+        <b>function</b> <em>Portfolio</em>() {"{\n"}
+        {"  "}
+        <b>const</b> fields = [<em>"software"</em>, <em>"security"</em>];{"\n"}
+        {"  "}
+        <b>return</b> ({"\n"}
+        {"    "}&lt;<b>main</b> className=<em>"portfolio"</em>&gt;{"\n"}
+        {"      "}&lt;<b>Header</b> /&gt;{"\n"}
+        {"      "}&lt;<b>Expertise</b> fields={"{"}fields{"}"} /&gt;{"\n"}
+        {"      "}&lt;<b>Projects</b> /&gt;{"\n"}
+        {"      "}&lt;<b>Contact</b> /&gt;{"\n"}
+        {"    "}&lt;/<b>main</b>&gt;{"\n"}
+        {"  );\n}"}
       </pre>
     </div>
   );
@@ -104,9 +118,7 @@ export function Monitor({ open, reading = false }) {
     <div className={reading ? "desk-screen reading" : "desk-screen projected"}>
       <header className="desk-top">
         <button className="desk-brand" aria-label="Portfolio home" onClick={() => setOffset(0)}>
-          <span>
-            AG<sup>•</sup>
-          </span>
+          <BrandMark />
           <span>
             Argyrios Gkanatsios<small>Software &amp; Security Engineer</small>
           </span>
@@ -171,7 +183,16 @@ export function Monitor({ open, reading = false }) {
             <button key={title} onClick={() => open(title)}>
               <ProjectArt type={image} />
               <span>
-                <strong>{title}</strong>
+                <strong>
+                  {image === "charging" ? (
+                    <>
+                      EV Charging <br />
+                      Security Assessment
+                    </>
+                  ) : (
+                    title
+                  )}
+                </strong>
                 <small>{intro}</small>
                 <span className="desk-tags">
                   {tags.map((tag) => (
