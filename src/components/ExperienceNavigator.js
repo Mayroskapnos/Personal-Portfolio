@@ -1,27 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "react-bootstrap-icons";
+import { navigateToModule, PORTFOLIO_MODULES } from "../config/portfolioModules";
 
-const chapters = [
-  { id: "home", code: "00", label: "Launch", short: "Home" },
-  { id: "skills", code: "01", label: "Command Core", short: "Skills" },
-  { id: "profile", code: "02", label: "Archive", short: "Profile" },
-  { id: "cv", code: "03", label: "CV Packet", short: "CV" },
-  { id: "case-studies", code: "04", label: "Case Files", short: "Cases" },
-  { id: "now", code: "05", label: "Research", short: "Now" },
-  { id: "connect", code: "06", label: "Uplink", short: "Contact" }
-];
+const chapters = PORTFOLIO_MODULES.map((module) => ({
+  id: module.sectionId,
+  moduleId: module.id,
+  code: module.code,
+  label: module.presentation,
+  short: module.missionLabel
+}));
 
 const clamp = (value, minimum, maximum) => Math.min(Math.max(value, minimum), maximum);
 
 const scrollToChapter = (index) => {
   const chapter = chapters[index];
-  const target = chapter ? document.getElementById(chapter.id) : null;
-  if (!target) return;
-
-  target.scrollIntoView({
-    behavior: "smooth",
-    block: "start"
-  });
+  if (chapter) navigateToModule(chapter.moduleId);
 };
 
 export const ExperienceNavigator = () => {
@@ -81,12 +74,24 @@ export const ExperienceNavigator = () => {
     };
 
     updateActiveChapter();
+    const syncActiveChapter = (event) => {
+      const index = chapters.findIndex(
+        (chapter) =>
+          chapter.moduleId === event.detail?.id ||
+          chapter.id === event.detail?.sectionId
+      );
+      if (index >= 0) setActiveIndex(index);
+    };
     window.addEventListener("scroll", requestUpdate, { passive: true });
     window.addEventListener("resize", requestUpdate);
+    window.addEventListener("portfolio:navigate", syncActiveChapter);
+    window.addEventListener("portfolio:sectionchange", syncActiveChapter);
 
     return () => {
       window.removeEventListener("scroll", requestUpdate);
       window.removeEventListener("resize", requestUpdate);
+      window.removeEventListener("portfolio:navigate", syncActiveChapter);
+      window.removeEventListener("portfolio:sectionchange", syncActiveChapter);
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
   }, []);

@@ -3,15 +3,13 @@ import { List, X } from "react-bootstrap-icons";
 import navIcon1 from "../assets/img/nav-icon1.svg";
 import navIcon2 from "../assets/img/nav-icon2.svg";
 import navIcon3 from "../assets/img/nav-icon3.svg";
+import { navigateToModule, PORTFOLIO_MODULES } from "../config/portfolioModules";
 
-const navLinks = [
-  { id: "home", label: "Home", href: "#home" },
-  { id: "skills", label: "Expertise", href: "#skills" },
-  { id: "profile", label: "Profile", href: "#profile" },
-  { id: "cv", label: "CV", href: "#cv" },
-  { id: "projects", label: "Projects", href: "#case-studies" },
-  { id: "connect", label: "Contact", href: "#connect" }
-];
+const navLinks = PORTFOLIO_MODULES.filter((module) => module.topLabel).map((module) => ({
+  id: module.id,
+  label: module.topLabel,
+  href: `#${module.sectionId}`
+}));
 
 export const NavBar = () => {
   const [activeLink, setActiveLink] = useState("home");
@@ -20,11 +18,27 @@ export const NavBar = () => {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 50);
+    const syncActiveLink = (event) => {
+      const module = PORTFOLIO_MODULES.find(
+        (item) => item.id === event.detail?.id || item.sectionId === event.detail?.sectionId
+      );
+      if (module?.topLabel) setActiveLink(module.id);
+    };
     window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("portfolio:navigate", syncActiveLink);
+    window.addEventListener("portfolio:sectionchange", syncActiveLink);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("portfolio:navigate", syncActiveLink);
+      window.removeEventListener("portfolio:sectionchange", syncActiveLink);
+    };
   }, []);
 
-  const selectLink = (id) => {
+  const selectLink = (id, event) => {
+    if (event) {
+      event.preventDefault();
+      navigateToModule(id);
+    }
     setActiveLink(id);
     setMenuOpen(false);
   };
@@ -42,7 +56,7 @@ export const NavBar = () => {
           className="text-gradient text-3xl font-bold tracking-normal"
           href="#home"
           aria-label="Argyrios Gkanatsios"
-          onClick={() => selectLink("home")}
+          onClick={(event) => selectLink("home", event)}
         >
           AG.
         </a>
@@ -72,7 +86,7 @@ export const NavBar = () => {
                 href={link.href}
                 key={link.id}
                 aria-current={activeLink === link.id ? "page" : undefined}
-                onClick={() => selectLink(link.id)}
+                onClick={(event) => selectLink(link.id, event)}
               >
                 {link.label}
               </a>
