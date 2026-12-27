@@ -29,14 +29,16 @@ function CameraRig({ onFailure }) {
 function Lighting() {
   return (
     <>
-      <hemisphereLight args={["#dddcff", "#705072", 0.85]} />
-      <directionalLight position={[-6, 8, 4]} color="#ffdcc0" intensity={1.35} />
-      <directionalLight position={[4, 5, 1]} color="#8f9eff" intensity={1.65} />
-      <pointLight position={pixel(215, 475, 390)} color="#ff780c" intensity={290000} />
-      <pointLight position={pixel(1450, 390, 40)} color="#a52bff" intensity={230000} />
-      <pointLight position={pixel(535, 782, 420)} color="#ff6109" intensity={43000} />
-      <pointLight position={pixel(122, 265, -420)} color="#ff9a32" intensity={153000} distance={780} />
-      <pointLight position={pixel(1540, 545, -195)} color="#ff7c15" intensity={88000} distance={530} />
+      <hemisphereLight args={["#cddaff", "#865866", 0.79]} />
+      <directionalLight position={[-7, 6, 4]} color="#ffbf8b" intensity={1.37} />
+      <directionalLight position={[4, 6, 1]} color="#8cafff" intensity={1.58} />
+      {/* Keep the practical lights local. The mug and bookcase are nearly a
+          thousand scene units apart in depth despite overlapping on screen. */}
+      <pointLight position={pixel(41, 701, 414)} color="#ff861b" intensity={56000} distance={530} />
+      <pointLight position={pixel(348, 546, -438)} color="#ff791c" intensity={149000} distance={595} />
+      <pointLight position={pixel(147, 264, -425)} color="#ff9932" intensity={135000} distance={755} />
+      <pointLight position={pixel(1328, 351, 30)} color="#ae36ff" intensity={178000} distance={835} />
+      <pointLight position={pixel(1486, 570, -260)} color="#ff7c1d" intensity={151000} distance={580} />
     </>
   );
 }

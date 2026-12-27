@@ -37,21 +37,70 @@ const vertexShader = `
 `;
 const fragmentShader = `
   varying vec3 local;
+  float band(float offset, float width) {
+    float d = offset / width;
+    return exp2(-d*d);
+  }
   void main() {
-    float x = local.x / 574.;
-    float y = local.y / 358.;
-    float warm = smoothstep(.57, 1., -x);
-    float bottom = smoothstep(.95, 1., -y);
-    float glint = pow(max(0., cos(x * 4.7 - 1.2)), 18.);
-    vec3 base = mix(vec3(.12,.11,.21), vec3(.51,.16,.76), smoothstep(.1,1.,x));
-    base += vec3(.35,.47,.68) * glint;
-    base = mix(base, vec3(1.,.51,.045), warm);
-    base += vec3(.45,.32,.11) * warm * pow(max(0.,cos(y * 6.)),4.);
-    base += vec3(.16,.09,.26) * bottom;
-    base += vec3(1.,.32,0.) * bottom * smoothstep(.76,1.,x);
-    gl_FragColor = vec4(base * (.97 + .18 * sin(local.z * .24)), 1.);
+    float x = local.x / 578.;
+    float y = local.y / 363.;
+    float z = local.z / 36.;
+    float edge = smoothstep(.973, 1., abs(y));
+    float lip = band(z - .88, .16);
+    vec3 metal = vec3(.092, .074, .146);
+    metal += vec3(.20,.26,.41) * band(x - .11, .26);
+    metal += vec3(.22,.072,.33) * band(x - .82, .25);
+    metal *= .68 + .42 * edge + .48 * lip;
+
+    // Warm shelf reflection across the left chamfer. The darker lower side
+    // leads into individual reflected pin lights along the bottom edge.
+    float left = smoothstep(.956, .999, -x);
+    float key = band(y - .52, .69) + .38 * band(y - .09, .12);
+    float gap = 1. - .76 * band(y + .83, .14);
+    vec3 amber = vec3(1., .49, .04) * (.44 + .65 * key);
+    amber += vec3(.49, .33, .13) * band(z - .36, .34) * key;
+    amber *= (.74 + .28 * lip + .2 * band(z - .33, .41)) * gap;
+    metal = mix(metal, amber, left);
+    float lower = smoothstep(.946, .986, -y);
+    float warm = band(x + .91, .062) + .68 * band(x + .74, .034);
+    float pins = band(x + .914, .036) + band(x + .736, .022);
+    metal += lower * vec3(1.,.42,.025) * (warm + .78 * band(x - .971, .044));
+    metal += lower * vec3(1.,.8,.34) * pins * (.45 + band(z - .72, .29));
+    metal += lower * vec3(.64,.13,.86) * band(x - .806, .073);
+    metal += lower * vec3(.38,.47,.72) * band(x - .088, .15);
+    gl_FragColor = vec4(metal, 1.);
   }
 `;
+
+// Most of the extruded case is behind the front bezel from the calibrated
+// viewpoint. Carry its strip reflections onto the exposed metal, stopping
+// short of the screen. These values enter the linear PBR lighting pass.
+function bezelReflections(shader) {
+  shader.vertexShader =
+    "varying vec2 rim;\n" +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      "#include <begin_vertex>\nrim = position.xy / vec2(571., 356.);",
+    );
+  shader.fragmentShader =
+    "varying vec2 rim;\n" +
+    shader.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      `#include <emissivemap_fragment>
+     float bottom = smoothstep(.968, 1., -rim.y);
+     float rightEdge = smoothstep(.977, 1., rim.x);
+     vec3 dist = (rim.xxx - vec3(-.931, -.755, .817)) / vec3(.034, .023, .074);
+     vec3 bands = exp2(-dist * dist);
+     vec3 amber = vec3(1., .215, .014);
+     vec3 violet = vec3(.32, .044, .84);
+     totalEmissiveRadiance += bottom * (
+       amber * (bands.x + bands.y) * (.44 + 2.4 * bottom)
+       + violet * bands.z * .72 + vec3(.038, .052, .125));
+     totalEmissiveRadiance += rightEdge * (
+       violet * (.055 + .23 * smoothstep(.34, 1., rim.y))
+       + amber * .72 * smoothstep(.72, .99, -rim.y));`,
+    );
+}
 
 export function Monitor({ children }) {
   const invalidate = useThree((state) => state.invalidate);
@@ -73,7 +122,12 @@ export function Monitor({ children }) {
       </mesh>
       <mesh position-z={-2}>
         <shapeGeometry args={[bezel]} />
-        <meshStandardMaterial color="#251e35" metalness={0.45} roughness={0.32} />
+        <meshStandardMaterial
+          color="#251e35"
+          metalness={0.45}
+          roughness={0.32}
+          onBeforeCompile={bezelReflections}
+        />
       </mesh>
       <mesh position-z={-1}>
         <shapeGeometry args={[innerRim]} />

@@ -15,10 +15,11 @@ const ReflectionContext = createContext(null);
 // Three prefilters the shared texture once for all material roughness levels.
 const strips = [
   // azimuth, elevation, horizontal and vertical spread (radians), linear RGB
-  [-2.61, 0.02, 0.15, 0.82, 10, 2.1, 0.16],
-  [-0.57, 0.12, 0.16, 0.73, 3.2, 0.57, 8.4],
-  [-1.52, 0.64, 0.71, 0.19, 1.65, 2.2, 4.7],
-  [1.32, 0.59, 0.43, 0.29, 0.48, 0.47, 0.72],
+  [-2.54, 0.03, 0.115, 0.76, 19, 4.45, 0.31],
+  [-2.18, -0.22, 0.23, 0.46, 3.6, 0.64, 0.14],
+  [-0.57, 0.14, 0.13, 0.71, 3.9, 0.62, 9.8],
+  [-1.52, 0.68, 0.67, 0.17, 1.95, 2.82, 6.35],
+  [1.32, 0.59, 0.43, 0.29, 0.57, 0.61, 0.94],
 ];
 
 function studioProbe() {

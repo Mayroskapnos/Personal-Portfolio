@@ -50,22 +50,37 @@ export function Block({
 
 const vertexShader = `
   varying vec2 offset;
+  varying float edgeDistance;
+  uniform vec3 boundary;
   void main() {
     offset = 2. * uv - 1.;
+    vec3 surface = (modelMatrix * vec4(position, 1.)).xyz;
+    edgeDistance = dot(vec3(surface.xz, 1.), boundary);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
   }`;
 const fragmentShader = `
   varying vec2 offset;
+  varying float edgeDistance;
   uniform vec3 tint;
   uniform float strength;
   uniform float footprint;
   uniform float softness;
+  uniform float core;
+  uniform float streak;
   void main() {
     vec2 p = abs(offset);
     float radius = mix(length(p), max(p.x, p.y), footprint);
     float falloff = max(0., 1. - radius);
-    float feather = 1. - smoothstep(0., 1., radius);
-    gl_FragColor = vec4(tint, min(1., strength * mix(falloff * falloff, feather, softness)));
+    float feather = 1. - smoothstep(core, 1., radius);
+    float intensity = mix(falloff * falloff, feather, softness);
+    // Narrow, brushed reflection along the length of a practical light.
+    // Retain a smooth skirt around its core on the satin tabletop.
+    if (streak > 0.) {
+      float ripple = sin(offset.y * 119.) * sin(offset.y * 53. + offset.x * 7.);
+      float ridge = exp2(-37. * p.x * p.x) * (1. - smoothstep(.08, 1., p.y));
+      intensity = (intensity + streak * ridge) * (.965 + .055 * ripple);
+    }
+    gl_FragColor = vec4(tint, min(1., strength * intensity) * smoothstep(0., 18., edgeDistance));
     #include <colorspace_fragment>
   }`;
 
@@ -79,6 +94,9 @@ export function Spill({
   shadow = false,
   footprint = 0,
   softness = shadow ? 1 : 0,
+  core = 0,
+  streak = 0,
+  boundary,
   ...props
 }) {
   const uniforms = useMemo(
@@ -87,8 +105,11 @@ export function Spill({
       strength: { value: strength },
       footprint: { value: footprint },
       softness: { value: softness },
+      core: { value: core },
+      streak: { value: streak },
+      boundary: { value: boundary || [0, 0, 20] },
     }),
-    [color, strength, footprint, softness],
+    [color, strength, footprint, softness, core, streak, boundary],
   );
   return (
     <mesh {...props}>
@@ -142,8 +163,8 @@ export function Shelf({ width, hue, ...props }) {
         width={width * 1.35}
         height={59}
         color={hue}
-        strength={0.61}
-        softness={0.46}
+        strength={0.77}
+        softness={0.64}
         position={[0, 14, 113]}
       />
     </group>

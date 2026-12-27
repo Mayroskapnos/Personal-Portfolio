@@ -48,8 +48,8 @@ export function SeatedRobot() {
   const model = useRobotMotion(scene);
   return (
     <group>
-      <pointLight position={pixel(959, 337, 324)} color="#ff9141" intensity={52000} />
-      <pointLight position={pixel(1160, 275, 299)} color="#949aff" intensity={33000} />
+      <pointLight position={pixel(918, 302, 328)} color="#ff9949" intensity={106000} distance={570} />
+      <pointLight position={pixel(1167, 273, 251)} color="#8fa9ff" intensity={33500} distance={475} />
       <Anchor x={1016} y={499} depth={40} rotation-z={-0.012}>
         <RoundedBox args={[413, 20, 51]} radius={4} smoothness={3} bevelSegments={3}>
           <meshStandardMaterial color="#31263c" metalness={0.28} roughness={0.31} />

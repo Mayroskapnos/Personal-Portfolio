@@ -79,8 +79,8 @@ function MapPanel({ shade }) {
       <Decal width={312} height={159} position-z={18} draw={worldPrint} />
       <Block size={[332, 3, 7]} color="#b138fe" lit position={[0, 112, 9]} />
       <Block size={[332, 4, 8]} color="#ff8c35" lit position={[0, -112, 10]} />
-      <Spill width={450} height={30} position={[0, 111, 15]} color="#a931f7" />
-      <Spill width={508} height={58} position={[0, -113, 16]} color="#ff6c14" />
+      <Spill width={450} height={30} position={[0, 111, 15]} color="#a931f7" strength={0.67} />
+      <Spill width={508} height={58} position={[0, -113, 16]} color="#ff7219" strength={0.79} />
     </At>
   );
 }
@@ -113,10 +113,24 @@ export function StudioWall() {
         ))}
         <Block size={[6, 1100, 8]} color="#ff8d21" lit position={[-23, 0, 56]} />
         <Spill width={64} height={820} color="#f3731a" position={[-23, 365, 61]} strength={0.75} />
-        <Spill width={320} height={600} color="#4061a4" position={[166, 441, 52]} strength={0.78} />
-        <Spill width={410} height={1200} color="#6619c1" position={[535, 160, 58]} strength={0.54} />
-        <Spill width={740} height={385} color="#ff6004" position={[-755, 98, 57]} strength={0.76} />
-        <Spill width={475} height={560} color="#9523ff" position={[730, 132, 55]} strength={0.68} />
+        <Spill
+          width={320}
+          height={600}
+          color="#4061a4"
+          position={[166, 441, 52]}
+          strength={0.64}
+          softness={0.66}
+        />
+        <Spill width={410} height={1200} color="#6619c1" position={[535, 160, 58]} strength={0.42} />
+        <Spill width={740} height={385} color="#ff6004" position={[-755, 98, 57]} strength={0.49} />
+        <Spill
+          width={475}
+          height={560}
+          color="#902af0"
+          position={[730, 132, 55]}
+          strength={0.65}
+          softness={0.25}
+        />
       </At>
       <At x={102} y={218} depth={-880} rotation-z={-0.042}>
         <Block size={[512, 30, 180]} color="#392636" position-z={-90} roughness={0.53} metalness={0.16} />
@@ -129,13 +143,13 @@ export function StudioWall() {
           roughness={0.31}
         />
         <Block size={[550, 4, 5]} color="#ff7813" lit position={[0, -157, -123]} />
-        <Spill width={780} height={144} color="#ff6b09" position={[0, -156, -115]} strength={0.78} />
+        <Spill width={780} height={144} color="#ff6b09" position={[0, -156, -115]} strength={0.56} />
         <Spill width={176} height={380} color="#753bbe" position={[-64, 100, -118]} strength={0.72} />
       </At>
       <MapPanel shade={shade} />
       <At x={1625} y={595} depth={-480} rotation-z={-0.026}>
         <Shelf width={493} hue="#ff9662" position-z={-110} />
-        <Spill width={395} height={220} position={[-84, 17, -122]} color="#ac32ff" />
+        <Spill width={395} height={220} position={[-84, 17, -122]} color="#ac32ff" strength={0.8} />
       </At>
     </group>
   );

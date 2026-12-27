@@ -16,7 +16,11 @@ const surfaceY = -290;
 const rake = 0.335;
 const depth = 1560;
 const width = 5200;
-const reflectionBlur = [225, 76];
+const reflectionBlur = [218, 91];
+const deskZ = -2420;
+// Signed world-space distance to the front edge prevents the light footprints
+// from continuing beyond the physical tabletop into the foreground.
+const deskEdge = [-Math.sin(rake), -Math.cos(rake), depth / 2 + deskZ * Math.cos(rake)];
 
 // A small repeating satin grain modulates the real reflection pass.
 function satinGrain() {
@@ -43,19 +47,37 @@ function satinGrain() {
 
 // Project contact shadows and the soft spill from the nearby LED edges onto
 // the horizontal plane. Width and length are measured in each prop's frame.
-const contacts = [
-  [82, 817, 314, 1170, "#ff7210", 0.83],
-  [319, 830, 123, 1280, "#ff9416", 1.15],
-  [490, 811, 85, 1100, "#ff7b08", 0.81],
-  [1338, 775, 303, 1160, "#9233ff", 0.56],
-  [1610, 775, 187, 1540, "#ff8515", 0.98],
-  [875, 785, 1500, 404, null, 0.82, 0.14, 0.65],
-  [191, 837, 248, 207, null, 1.17],
-  [1015, 843, 815, 530, null, 1.08, 0.27, 0.88],
-  [1449, 830, 267, 241, null, 1.13],
-  [1555, 763, 230, 205, null, 1.04, 0, 0.67],
-  [1058, 864, 694, 119, "#ff6a09", 0.69, 0.27, 0.55],
+const reflections = [
+  // x, y, width, length, tint, diffuse skirt, narrow core
+  [88, 817, 366, 1280, "#ff700d", 0.82, 0.38],
+  [318, 831, 231, 2360, "#ff9c26", 0.84, 0.74],
+  [490, 812, 143, 1800, "#ff8618", 0.53, 0.72],
+  [1358, 788, 349, 1560, "#9036ff", 0.58, 0.57],
+  [1610, 775, 214, 1620, "#ff9125", 0.84, 0.55],
 ];
+const shadows = [
+  // x, y, width, length, rotation, rectangularity, solid contact radius
+  [875, 785, 1440, 371, 0.14, 0.72, 0.24],
+  [191, 835, 238, 215, 0, 0, 0.37],
+  [1015, 842, 795, 526, 0.27, 0.91, 0.58],
+  [1449, 829, 276, 244, 0, 0, 0.48],
+  [1555, 763, 211, 192, 0, 0.67, 0.32],
+];
+
+function DeskSpill({ x, y, w, length, angle = Math.atan((referenceWidth / 2 - x) / focalLength), ...props }) {
+  const z = ((1 - surfaceY) * focalLength) / (y - referenceHeight / 2);
+  const scale = z / focalLength;
+  return (
+    <Spill
+      width={w * scale}
+      height={length * scale}
+      position={[(x - referenceWidth / 2) * scale, surfaceY + 1, -z]}
+      rotation={[-Math.PI / 2, 0, angle]}
+      boundary={deskEdge}
+      {...props}
+    />
+  );
+}
 
 function Tabletop() {
   const grain = useMemo(satinGrain, []);
@@ -63,20 +85,20 @@ function Tabletop() {
   useEffect(() => () => grain.dispose(), [grain]);
   return (
     <group name="Desk">
-      <group position={[0, surfaceY, -2420]} rotation-y={rake}>
+      <group position={[0, surfaceY, deskZ]} rotation-y={rake}>
         <mesh rotation-x={-Math.PI / 2}>
           <planeGeometry args={[width, depth]} />
           <MeshReflectorMaterial
             resolution={512}
             blur={reflectionBlur}
-            mixBlur={1.43}
-            mixStrength={2.65}
-            color="#30304d"
-            metalness={0.24}
-            roughness={0.49}
-            mirror={0.2}
+            mixBlur={1.54}
+            mixStrength={3.1}
+            color="#292840"
+            metalness={0.27}
+            roughness={0.51}
+            mirror={0.29}
             envMap={envMap}
-            envMapIntensity={0.17}
+            envMapIntensity={0.135}
             map={grain}
             bumpMap={grain}
             bumpScale={0.038}
@@ -93,26 +115,32 @@ function Tabletop() {
         color="#201c31"
         radius={5}
       />
-      {contacts.map(([x, y, w, length, color, strength, rotation, footprint]) => {
-        const z = ((1 - surfaceY) * focalLength) / (y - referenceHeight / 2);
-        const scale = z / focalLength;
-        const angle = rotation ?? (color ? Math.atan((referenceWidth / 2 - x) / focalLength) : 0);
-        return (
-          <Spill
-            key={x}
-            width={w * scale}
-            height={length * scale}
-            position={[(x - referenceWidth / 2) * scale, surfaceY + 1, -z]}
-            rotation={[-Math.PI / 2, 0, angle]}
-            shadow={!color}
-            footprint={footprint}
-            softness={color ? 0.58 : 1}
-            renderOrder={color ? 0 : 1}
-            color={color || "#06040a"}
-            strength={strength}
-          />
-        );
-      })}
+      {reflections.map(([x, y, w, length, color, strength, streak]) => (
+        <DeskSpill key={x} {...{ x, y, w, length, color, strength, streak }} softness={0.63} />
+      ))}
+      {shadows.map(([x, y, w, length, angle, footprint, core]) => (
+        <DeskSpill
+          key={x}
+          {...{ x, y, w, length, angle, footprint, core }}
+          shadow
+          color="#05040a"
+          strength={0.96}
+          renderOrder={1}
+        />
+      ))}
+      {/* The forward-facing keyboard strip illuminates its own shadow. */}
+      <DeskSpill
+        x={1177}
+        y={865}
+        w={783}
+        length={447}
+        angle={0.27}
+        footprint={0.36}
+        color="#ff741e"
+        strength={0.92}
+        softness={0.86}
+        renderOrder={2}
+      />
     </group>
   );
 }
