@@ -1,4 +1,23 @@
+import { useEffect, useMemo } from "react";
+import { CanvasTexture } from "three";
 import { At, Block, Decal, Shelf, Spill } from "./StudioParts";
+
+// Low-frequency occlusion at panel joins, shared by the wall and inset frame.
+// The texture is a linear multiplier, independent of the finish's base color.
+function panelShade() {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 128;
+  const ctx = tile.getContext("2d");
+  const shade = ctx.createLinearGradient(0, 0, tile.width, 0);
+  shade.addColorStop(0, "#595959");
+  shade.addColorStop(0.055, "#bdbdbd");
+  shade.addColorStop(0.27, "#ffffff");
+  shade.addColorStop(0.88, "#dbdbdb");
+  shade.addColorStop(1, "#777777");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, tile.width, tile.height);
+  return new CanvasTexture(tile);
+}
 
 // The halftone is printed on the recessed face of the frame. Coordinates
 // are in the artwork's own space, with separate contours for the islands.
@@ -22,9 +41,9 @@ function worldPrint(ctx, width, height) {
   );
   ctx.clip(land);
   const ink = ctx.createLinearGradient(0, 0, width, height);
-  ink.addColorStop(0, "#41386d");
-  ink.addColorStop(0.55, "#322855");
-  ink.addColorStop(1, "#4e4174");
+  ink.addColorStop(0, "#3b3167");
+  ink.addColorStop(0.55, "#302552");
+  ink.addColorStop(1, "#443a6d");
   ctx.fillStyle = ink;
   ctx.beginPath();
   for (let y = 1; y < height; y += 2.15) {
@@ -36,12 +55,27 @@ function worldPrint(ctx, width, height) {
   ctx.fill();
 }
 
-function MapPanel() {
+function MapPanel({ shade }) {
   return (
     <At name="World map" x={1611} y={113} depth={-775} rotation={[0.5, 0, 0.19]}>
-      <Block size={[336, 226, 25]} color="#211931" radius={5} />
-      <Block size={[321, 210, 8]} color="#42314e" position-z={12} radius={3} />
-      <Block size={[316, 205, 5]} color="#121027" position-z={15} radius={2} />
+      <Block size={[336, 226, 25]} color="#211931" radius={5} metalness={0.52} roughness={0.32} />
+      <Block
+        size={[321, 210, 8]}
+        color="#42314e"
+        position-z={12}
+        radius={3}
+        metalness={0.6}
+        roughness={0.39}
+      />
+      <Block
+        size={[316, 205, 5]}
+        color="#231d3b"
+        position-z={15}
+        radius={2}
+        map={shade}
+        roughness={0.55}
+        metalness={0.04}
+      />
       <Decal width={312} height={159} position-z={18} draw={worldPrint} />
       <Block size={[332, 3, 7]} color="#b138fe" lit position={[0, 112, 9]} />
       <Block size={[332, 4, 8]} color="#ff8c35" lit position={[0, -112, 10]} />
@@ -52,15 +86,28 @@ function MapPanel() {
 }
 
 export function StudioWall() {
+  const shade = useMemo(panelShade, []);
+  useEffect(() => () => shade.dispose(), [shade]);
   return (
     <group name="Wall and shelves">
       <At x={836} y={470} depth={-1300}>
-        <Block size={[4700, 2800, 32]} color="#0d0a16" radius={0} />
+        <Block
+          size={[4700, 2800, 32]}
+          color="#0d0a16"
+          radius={0}
+          metalness={0}
+          roughness={0.88}
+          envMapIntensity={0.08}
+        />
         {[-750, -490, -225, 0, 175, 450, 735].map((x) => (
           <Block
             key={x}
             size={[x === 175 ? 157 : 214, 1600, 38]}
-            color={x === 175 ? "#304670" : "#161323"}
+            color={x === 175 ? "#39547e" : "#201a30"}
+            map={shade}
+            metalness={0.07}
+            roughness={0.72}
+            envMapIntensity={0.17}
             position={[x, 0, 25]}
           />
         ))}
@@ -72,13 +119,20 @@ export function StudioWall() {
         <Spill width={475} height={560} color="#9523ff" position={[730, 132, 55]} strength={0.68} />
       </At>
       <At x={102} y={218} depth={-880} rotation-z={-0.042}>
-        <Block size={[512, 30, 180]} color="#392636" position-z={-90} />
-        <Block size={[510, 6, 6]} color="#5b3e50" position={[0, 12, 0]} radius={1} />
+        <Block size={[512, 30, 180]} color="#392636" position-z={-90} roughness={0.53} metalness={0.16} />
+        <Block
+          size={[510, 6, 6]}
+          color="#5b3e50"
+          position={[0, 12, 0]}
+          radius={1}
+          metalness={0.46}
+          roughness={0.31}
+        />
         <Block size={[550, 4, 5]} color="#ff7813" lit position={[0, -157, -123]} />
         <Spill width={780} height={144} color="#ff6b09" position={[0, -156, -115]} strength={0.78} />
         <Spill width={176} height={380} color="#753bbe" position={[-64, 100, -118]} strength={0.72} />
       </At>
-      <MapPanel />
+      <MapPanel shade={shade} />
       <At x={1625} y={595} depth={-480} rotation-z={-0.026}>
         <Shelf width={493} hue="#ff9662" position-z={-110} />
         <Spill width={395} height={220} position={[-84, 17, -122]} color="#ac32ff" />

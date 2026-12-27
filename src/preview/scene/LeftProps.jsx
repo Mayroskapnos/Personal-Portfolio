@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { CatmullRomCurve3, Shape, SRGBColorSpace, Vector2, Vector3 } from "three";
+import { CatmullRomCurve3, Float32BufferAttribute, Shape, SRGBColorSpace, Vector2, Vector3 } from "three";
 import { At, Decal, Shelf } from "./StudioParts";
+import { useStudioFinish } from "./StudioFinish";
 
 const books = [
   ["Software Engineering", "#49303a", -0.033],
@@ -28,6 +29,22 @@ const jacketOptions = {
   curveSegments: 14,
 };
 
+// Keep the worn leather edge on the rolled jacket itself. The longitudinal
+// bevel has its own vertices, so it can catch the amber light independently.
+function bindJacket(geometry) {
+  const { position } = geometry.attributes;
+  const color = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i++) {
+    const tip = Math.max(0, position.getZ(i) - jacketOptions.depth);
+    const edge = Math.max(0, Math.abs(position.getY(i)) - 24);
+    const tone = 0.96 + 0.09 * edge;
+    color[i * 3] = tone + 3.8 * tip;
+    color[i * 3 + 1] = tone + 1.65 * tip;
+    color[i * 3 + 2] = tone + 0.22 * tip;
+  }
+  geometry.setAttribute("color", new Float32BufferAttribute(color, 3));
+}
+
 function paperEdges(ctx, width, height) {
   for (let i = 0; i < height * 3; i++) {
     ctx.fillStyle = `hsl(308 8% ${45 + 5 * Math.sin(i * 3.8) + 2 * Math.cos(i * 0.1)}%)`;
@@ -43,12 +60,14 @@ function paperEdges(ctx, width, height) {
 }
 
 function Book({ title, color, angle, index }) {
+  const envMap = useStudioFinish();
   const lettering = useMemo(
     () => (ctx, width, height) => {
       const foil = ctx.createLinearGradient(0, 0, width, 0);
       foil.addColorStop(0, "#08091622");
       foil.addColorStop(0.6, "#140b1900");
-      foil.addColorStop(1, "#ff6d123a");
+      foil.addColorStop(0.95, "#ff78172e");
+      foil.addColorStop(1, "#ff8b2755");
       ctx.fillStyle = foil;
       ctx.fillRect(0, 0, width, height);
       for (const x of [13, 19, 201]) {
@@ -68,12 +87,19 @@ function Book({ title, color, angle, index }) {
   return (
     <group position={[-38 + (index % 2) * 2, 79 - index * 52, 23]} rotation={[0, 0.59, angle]}>
       <mesh rotation-y={Math.PI / 2}>
-        <extrudeGeometry args={[jacket, jacketOptions]} />
-        <meshStandardMaterial color={color} roughness={0.43} metalness={0.19} />
+        <extrudeGeometry args={[jacket, jacketOptions]} onUpdate={bindJacket} />
+        <meshStandardMaterial
+          vertexColors
+          color={color}
+          roughness={0.51}
+          metalness={0.025}
+          envMap={envMap}
+          envMapIntensity={0.49}
+        />
       </mesh>
       <mesh position={[109, 0, -103]}>
         <boxGeometry args={[213, 42, 201]} />
-        <meshStandardMaterial color="#a28d93" roughness={0.84} />
+        <meshStandardMaterial color="#a28d93" roughness={0.89} envMap={envMap} envMapIntensity={0.25} />
       </mesh>
       <Decal width={201} height={42} draw={paperEdges} rotation-y={-Math.PI / 2} position={[2.3, 0, -103]} />
       {/* The convex spine reaches 6.5 units plus the 0.65-unit jacket bevel. */}
@@ -156,20 +182,21 @@ function mugBrand() {
 }
 
 export function Mug() {
+  const envMap = useStudioFinish();
   const brand = useMemo(mugBrand, []);
   return (
     <At name="Mug" x={199} y={755} depth={480}>
       <mesh>
         <latheGeometry args={[mugProfile, 72]} />
-        <meshStandardMaterial color="#221929" metalness={0.2} roughness={0.23} />
+        <meshStandardMaterial color="#241d29" roughness={0.21} envMap={envMap} envMapIntensity={0.74} />
       </mesh>
       <mesh rotation-x={Math.PI / 2} position-y={80.7}>
         <torusGeometry args={[72, 0.9, 6, 64]} />
-        <meshStandardMaterial color="#ad819f" metalness={0.44} roughness={0.34} />
+        <meshStandardMaterial color="#756078" roughness={0.19} envMap={envMap} envMapIntensity={0.7} />
       </mesh>
       <mesh>
         <tubeGeometry args={[handle, 40, 8.2, 12, false]} />
-        <meshStandardMaterial color="#2a1c26" metalness={0.22} roughness={0.28} />
+        <meshStandardMaterial color="#241d29" roughness={0.24} envMap={envMap} envMapIntensity={0.68} />
       </mesh>
       <mesh position-y={12}>
         <cylinderGeometry args={[74.9, 74.9, 52, 24, 1, true, 0.09, 1.02]} />

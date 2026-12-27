@@ -1,4 +1,5 @@
 import { At, Decal, Spill } from "./StudioParts";
+import { useStudioFinish } from "./StudioFinish";
 
 // Local coordinates on the front plate. The outline, toes, folded wings
 // and bill are engraved on the small illuminated badge.
@@ -18,7 +19,7 @@ function tux(ctx) {
   ctx.lineWidth = 1.6;
   ctx.lineJoin = ctx.lineCap = "round";
   ctx.shadowColor = "#ff6702";
-  for (const blur of [20, 7, 3]) {
+  for (const blur of [12, 5, 2]) {
     ctx.shadowBlur = blur;
     ctx.stroke(silhouette);
   }
@@ -47,25 +48,28 @@ function lampFinish(shader) {
     float side = smoothstep(.91,1.,local.x);
     float base = exp(-2.95 * (local.y + 1.));
     float glow = exp(-2.6 * length(local.xy - vec2(.93, -.95)));
-    totalEmissiveRadiance += vec3(1.,.235,.018) * (base * side * 4.5 + glow * .39);
-    totalEmissiveRadiance += vec3(.12,.019,.35) * side * smoothstep(-.4,1.,local.y);
+    totalEmissiveRadiance += vec3(1.,.235,.018) * (base * side * 3.65 + glow * .32);
+    totalEmissiveRadiance += vec3(.085,.012,.26) * side * smoothstep(-.4,1.,local.y);
     totalEmissiveRadiance += vec3(.65,.12,.02) * smoothstep(.90,1.,local.y) * max(0., .45-local.x);`,
     );
 }
 
 export function LinuxCube() {
+  const envMap = useStudioFinish();
   return (
     <At name="Linux cube" x={1568} y={696} depth={-30} rotation-y={-0.63}>
       <mesh>
         <studioBevel args={[118, 120, 119, 3, 5]} />
         <meshStandardMaterial
           color="#38243e"
-          metalness={0.42}
-          roughness={0.32}
+          metalness={0.36}
+          roughness={0.39}
+          envMap={envMap}
+          envMapIntensity={0.31}
           onBeforeCompile={lampFinish}
         />
       </mesh>
-      <Spill width={110} height={118} color="#ff5905" strength={0.46} position={[0, 0, 60]} />
+      <Spill width={110} height={118} color="#ff5905" strength={0.32} position={[0, 0, 60]} />
       <Decal width={70} height={72} position={[0, 1, 60.5]} draw={tux} />
     </At>
   );

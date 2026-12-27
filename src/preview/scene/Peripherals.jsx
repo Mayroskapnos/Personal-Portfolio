@@ -4,14 +4,19 @@ import {
   CanvasTexture,
   CatmullRomCurve3,
   Color,
+  DataTexture,
   Float32BufferAttribute,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   Matrix4,
+  RepeatWrapping,
   Shape,
   SRGBColorSpace,
   Vector2,
   Vector3,
 } from "three";
 import { At, Block, Spill } from "./StudioParts";
+import { useStudioFinish } from "./StudioFinish";
 
 const orange = "#ff8b1f";
 
@@ -76,10 +81,17 @@ function keycap() {
   geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  // The triangular fan on top should shade as one moulded cap.
+  const { position, normal } = geometry.attributes;
+  for (let i = 16; i < position.count; i++) {
+    normal.setXYZ(i, position.getX(i) * 0.008, 1, position.getZ(i) * 0.004);
+  }
+  geometry.normalizeNormals();
   return geometry;
 }
 
 function Keyboard() {
+  const envMap = useStudioFinish();
   const caps = useRef();
   const shape = useMemo(keycap, []);
   const legends = useMemo(() => {
@@ -114,7 +126,7 @@ function Keyboard() {
     keys.forEach(({ x, z, width, depth }, i) => {
       transform.makeScale(width / 22, 1, depth / 34).setPosition(x - boardWidth / 2, 8, z - boardDepth / 2);
       caps.current.setMatrixAt(i, transform);
-      caps.current.setColorAt(i, color.set(i % 7 === 0 ? "#544c6c" : "#494661"));
+      caps.current.setColorAt(i, color.set(width > 23 ? "#403d56" : "#494661"));
     });
     caps.current.instanceMatrix.needsUpdate = true;
     caps.current.instanceColor.needsUpdate = true;
@@ -122,17 +134,32 @@ function Keyboard() {
 
   return (
     <group name="Keyboard" position={[134, -283, -1949]} rotation-y={0.27}>
-      <Block size={[boardWidth, 14, boardDepth]} radius={6} color="#1e1a2c" />
-      <Block size={[boardWidth - 5, 2, boardDepth - 5]} radius={0.8} position-y={6.2} color="#120f1f" />
+      <Block
+        size={[boardWidth, 14, boardDepth]}
+        radius={6}
+        color="#2a2239"
+        metalness={0.63}
+        roughness={0.33}
+        envMapIntensity={0.28}
+      />
+      <Block
+        size={[boardWidth - 5, 2, boardDepth - 5]}
+        radius={0.8}
+        position-y={6.2}
+        color="#120f1f"
+        metalness={0.08}
+        roughness={0.63}
+        envMapIntensity={0.25}
+      />
       <Block size={[boardWidth - 12, 2.1, 1]} position={[0, 2.3, boardDepth / 2]} color={orange} lit />
       <Block size={[1, 1.8, boardDepth - 12]} position={[-boardWidth / 2, 2.3, 0]} color={orange} lit />
       <Spill width={360} height={13} position={[47, 2.3, boardDepth / 2 + 1]} color="#ff6c14" />
       <instancedMesh ref={caps} args={[shape, undefined, keys.length]}>
-        <meshStandardMaterial metalness={0.22} roughness={0.39} />
+        <meshStandardMaterial roughness={0.53} envMap={envMap} envMapIntensity={0.43} />
       </instancedMesh>
       <mesh rotation-x={-Math.PI / 2} position-y={11.2}>
         <planeGeometry args={[boardWidth, boardDepth]} />
-        <meshBasicMaterial map={legends} transparent depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial map={legends} transparent opacity={0.53} depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -193,13 +220,14 @@ function Tube({ points, radius, color, lit = false }) {
       {lit ? (
         <meshBasicMaterial color={color} toneMapped={false} />
       ) : (
-        <meshStandardMaterial color={color} metalness={0.28} roughness={0.38} />
+        <meshStandardMaterial color={color} roughness={0.51} />
       )}
     </mesh>
   );
 }
 
 function Mouse() {
+  const envMap = useStudioFinish();
   const top = useMemo(() => shellGeometry(true), []);
   const base = useMemo(() => shellGeometry(false), []);
   useEffect(
@@ -214,10 +242,16 @@ function Mouse() {
   return (
     <group name="Mouse" position={[490, -290, -1961]} rotation-y={0.22}>
       <mesh geometry={base}>
-        <meshStandardMaterial color="#201c28" roughness={0.55} />
+        <meshStandardMaterial color="#3c3542" roughness={0.61} envMap={envMap} envMapIntensity={0.62} />
       </mesh>
       <mesh geometry={top}>
-        <meshStandardMaterial color="#514b71" roughness={0.34} metalness={0.38} />
+        <meshStandardMaterial
+          color="#514b71"
+          roughness={0.35}
+          metalness={0.09}
+          envMap={envMap}
+          envMapIntensity={0.5}
+        />
       </mesh>
       <Tube points={trim} radius={0.91} color="#1c1221" />
       <Tube points={trim.slice(0, 14)} radius={0.99} color="#f98620" lit />
@@ -238,11 +272,17 @@ function Mouse() {
       />
       <mesh position={[-45, 37.2, 0]} rotation-x={Math.PI / 2}>
         <cylinderGeometry args={[8, 8, 6.4, 20]} />
-        <meshStandardMaterial color="#12101f" roughness={0.45} />
+        <meshStandardMaterial color="#201d28" roughness={0.69} envMap={envMap} envMapIntensity={0.35} />
       </mesh>
       <mesh position={[-45, 37.2, 0]}>
         <torusGeometry args={[8, 0.7, 5, 22]} />
-        <meshStandardMaterial color="#a591aa" metalness={0.54} roughness={0.29} />
+        <meshStandardMaterial
+          color="#8f809b"
+          metalness={0.72}
+          roughness={0.32}
+          envMap={envMap}
+          envMapIntensity={0.24}
+        />
       </mesh>
     </group>
   );
@@ -280,7 +320,37 @@ const cup = profile([
   [0, 33],
 ]);
 
-function EarCup({ side }) {
+// The lathe's U coordinate wraps the ear pad. V runs from the recessed
+// centre, over the leather roll, to the gathered seam behind it.
+function cushionMap() {
+  const width = 256,
+    height = 64;
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const v = y / (height - 1);
+    const gather = Math.exp(-32 * (v - 0.82) ** 2);
+    for (let x = 0; x < width; x++) {
+      const a = (x / width) * Math.PI * 2;
+      const pleat = 0.5 + 0.5 * Math.sin(43 * a + 1.5 * Math.sin(9 * a + 2 * v) + 3 * v);
+      const folds = gather * pleat ** 2;
+      const grain = Math.sin(83 * a + y * 24.7) * Math.sin(69 * a - y * 3.9);
+      const offset = (y * width + x) * 4;
+      data[offset] = 149 - 99 * folds + 22 * grain;
+      data[offset + 1] = 192 + 35 * folds + 16 * grain;
+      data[offset + 3] = 255;
+    }
+  }
+  const map = new DataTexture(data, width, height);
+  map.magFilter = LinearFilter;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.wrapS = RepeatWrapping;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
+
+function EarCup({ side, leather }) {
+  const envMap = useStudioFinish();
   return (
     <group
       position={[side === 1 ? 42 : -62, -38, 20]}
@@ -289,15 +359,35 @@ function EarCup({ side }) {
     >
       <mesh rotation-z={(-side * Math.PI) / 2}>
         <latheGeometry args={[cup, 48]} />
-        <meshStandardMaterial color="#302a42" metalness={0.54} roughness={0.3} />
+        <meshStandardMaterial
+          color="#352c44"
+          metalness={0.32}
+          roughness={0.32}
+          envMap={envMap}
+          envMapIntensity={0.4}
+        />
       </mesh>
       <mesh rotation-z={(-side * Math.PI) / 2}>
         <latheGeometry args={[cushion, 56]} />
-        <meshStandardMaterial color="#171525" roughness={0.57} />
+        <meshStandardMaterial
+          color="#221e2f"
+          roughness={0.66}
+          roughnessMap={leather}
+          bumpMap={leather}
+          bumpScale={1.4}
+          envMap={envMap}
+          envMapIntensity={0.45}
+        />
       </mesh>
       <mesh rotation-y={Math.PI / 2} position-x={side * 3}>
         <torusGeometry args={[46, 1.1, 6, 48]} />
-        <meshStandardMaterial color="#816583" metalness={0.51} roughness={0.36} />
+        <meshStandardMaterial
+          color="#816583"
+          metalness={0.72}
+          roughness={0.27}
+          envMap={envMap}
+          envMapIntensity={0.27}
+        />
       </mesh>
       <mesh rotation-y={Math.PI / 2} position-x={side * 11}>
         <torusGeometry args={[45.2, 1.1, 6, 48]} />
@@ -328,38 +418,83 @@ const padding = arch(81, 97, 10);
 const arcOptions = { depth: 29, bevelSize: 1.6, bevelThickness: 1.5, bevelSegments: 2, curveSegments: 20 };
 
 function Headphones() {
+  const envMap = useStudioFinish();
+  const leather = useMemo(cushionMap, []);
+  useEffect(() => () => leather.dispose(), [leather]);
   return (
     <At name="Headphones" x={1591} y={430} depth={-400}>
       <group name="HeadphoneStand">
-        <Block size={[142, 17, 82]} radius={3} position={[0, -144, 0]} color="#241b2a" />
+        <Block
+          size={[142, 17, 82]}
+          radius={3}
+          position={[0, -144, 0]}
+          color="#312635"
+          metalness={0.5}
+          roughness={0.36}
+          envMapIntensity={0.29}
+        />
         <mesh position-y={-11}>
           <cylinderGeometry args={[7.5, 9, 254, 24]} />
-          <meshStandardMaterial color="#675369" metalness={0.64} roughness={0.33} />
+          <meshStandardMaterial
+            color="#675369"
+            metalness={0.72}
+            roughness={0.31}
+            envMap={envMap}
+            envMapIntensity={0.26}
+          />
         </mesh>
         <mesh position-y={-130}>
           <cylinderGeometry args={[10, 14, 11, 24]} />
-          <meshStandardMaterial color="#3a2d42" metalness={0.62} roughness={0.37} />
+          <meshStandardMaterial
+            color="#3a2d42"
+            metalness={0.62}
+            roughness={0.37}
+            envMap={envMap}
+            envMapIntensity={0.22}
+          />
         </mesh>
         <Block size={[54, 18, 45]} radius={7} position-y={109} color="#271c2f" />
       </group>
       <group rotation-y={-0.21} position-z={-5}>
         <mesh>
           <extrudeGeometry args={[headband, arcOptions]} />
-          <meshStandardMaterial color="#3c2a43" metalness={0.62} roughness={0.31} />
+          <meshStandardMaterial
+            color="#3c2a43"
+            metalness={0.08}
+            roughness={0.34}
+            envMap={envMap}
+            envMapIntensity={0.56}
+          />
         </mesh>
         <mesh>
           <extrudeGeometry args={[padding, arcOptions]} />
-          <meshStandardMaterial color="#140f1b" roughness={0.57} />
+          <meshStandardMaterial color="#211927" roughness={0.62} envMap={envMap} envMapIntensity={0.38} />
         </mesh>
         {[-1, 1].map((side) => (
           <group key={side} position={[side * 84, 23, 12]} rotation-z={-side * 0.13}>
-            <Block size={[12, 31, 32]} radius={2} color="#534056" position-y={16} />
-            <Block size={[6, 39, 18]} radius={2} color="#302335" position-y={-13} />
+            <Block
+              size={[12, 31, 32]}
+              radius={2}
+              color="#534056"
+              position-y={16}
+              metalness={0.15}
+              roughness={0.37}
+              envMapIntensity={0.42}
+            />
+            <Block
+              size={[6, 39, 18]}
+              radius={2}
+              color="#302335"
+              position-y={-13}
+              metalness={0.68}
+              roughness={0.34}
+              envMapIntensity={0.29}
+            />
           </group>
         ))}
       </group>
-      <EarCup side={-1} />
-      <EarCup side={1} />
+      <EarCup side={-1} leather={leather} />
+      <EarCup side={1} leather={leather} />
     </At>
   );
 }
