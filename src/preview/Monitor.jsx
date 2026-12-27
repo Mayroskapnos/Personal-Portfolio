@@ -10,65 +10,31 @@ import {
 } from "react-bootstrap-icons";
 import { ProjectArt } from "./ProjectArt";
 
-const projects = [
-  {
-    title: "EV Charging Security Assessment",
-    image: "charging",
-    intro: "Security analysis of EV charging infrastructure using Flipper Zero.",
-    tags: ["RFID", "NFC", "RF"],
-    detail:
-      "My research explores authentication, radio signals and protocols at EV charging touchpoints. The work uses a Flipper Zero, Linux and Python in authorized lab environments.",
-  },
-  {
-    title: "Smart & Green Building Complexes",
-    image: "buildings",
-    intro: "IoT energy platform with blockchain-based rewards.",
-    tags: ["Blockchain", "IoT", "Energy"],
-    detail:
-      "I built a custom blockchain, Kotlin smart contracts and a web payment flow for a building management concept. The project won first place in The Future of Cities and Smart Sustainable Solutions in June 2025.",
-  },
-  {
-    title: "Cybersecurity Training Environments",
-    image: "labs",
-    intro: "Practical Red Team and Blue Team security labs.",
-    tags: ["Labs", "Security", "Automation"],
-    detail:
-      "At Campfire Security, I built and automated components for hands-on training labs and developed realistic attack and defence scenarios.",
-  },
-];
+import { cvUrl } from "../content/contact";
+import { introduction } from "../content/profile";
+import { featuredProjects, projects } from "../content/projects";
+import { expertise } from "../content/skills";
+import { ContactDetails, CvDetails } from "./ContactDetails";
+import { PortfolioDetails } from "./PortfolioDetails";
 
-const skills = [
-  [
-    "Development",
-    "Full-Stack · APIs · Systems",
-    CodeSlash,
-    "I build web applications and automate cybersecurity lab components across the full stack.",
-  ],
-  [
-    "Cybersecurity",
-    "Pentesting · Analysis · Labs",
-    ShieldShaded,
-    "My work includes offensive security, practical Red Team and Blue Team exercises, and EV charging research.",
-  ],
-  [
-    "DevOps & Cloud",
-    "Docker · Git · Infrastructure",
-    Stack,
-    "I use Docker, Git and Linux to develop and run lab environments.",
-  ],
-  [
-    "Blockchain & Web3",
-    "Smart Contracts · Payments",
-    BoxSeam,
-    "I developed a custom currency, Kotlin smart contracts and a rewards system for sustainable buildings.",
-  ],
-];
-
-const sections = {
-  About:
-    "I'm Argyrios Gkanatsios, an Electrical and Computer Engineering student at Democritus University of Thrace. I build software and security labs and study how real systems can be protected.",
-  Experience: "Cybersecurity Erasmus Intern · Campfire Security, Denmark · March–April 2026",
+const expertiseIcons = {
+  Development: CodeSlash,
+  Cybersecurity: ShieldShaded,
+  "DevOps & Cloud": Stack,
+  "Blockchain & Web3": BoxSeam,
 };
+
+export const sectionNames = [
+  "Home",
+  "Projects",
+  "Experience",
+  "About",
+  "Skills",
+  "Contact",
+  "CV",
+  ...projects.map(({ title }) => title),
+  ...expertise.map(({ title }) => title),
+];
 
 function BrandMark() {
   return (
@@ -113,14 +79,15 @@ function CodeWindow() {
 
 export function Monitor({ open, reading = false }) {
   const [offset, setOffset] = useState(0);
-  const items = projects.slice(offset).concat(projects.slice(0, offset));
+  const items = featuredProjects.slice(offset).concat(featuredProjects.slice(0, offset));
   return (
     <div className={reading ? "desk-screen reading" : "desk-screen projected"}>
       <header className="desk-top">
         <button className="desk-brand" aria-label="Portfolio home" onClick={() => setOffset(0)}>
           <BrandMark />
           <span>
-            Argyrios Gkanatsios<small>Software &amp; Security Engineer</small>
+            {introduction.name}
+            <small>{introduction.role}</small>
           </span>
         </button>
         <nav aria-label="Portfolio">
@@ -134,7 +101,7 @@ export function Monitor({ open, reading = false }) {
             </button>
           ))}
         </nav>
-        <a className="desk-cv" href="/ArgyriosGkanatsiosCV.pdf" download>
+        <a className="desk-cv" href={cvUrl} download>
           Download CV <Download />
         </a>
       </header>
@@ -143,14 +110,14 @@ export function Monitor({ open, reading = false }) {
           <CodeSlash /> Portfolio
         </div>
         <h1>
-          Software Engineering
+          {introduction.fields[0]}
           <br />
-          &amp; <span>Cybersecurity</span>
+          &amp; <span>{introduction.fields[1]}</span>
         </h1>
         <p>
-          I design, build and secure real-world systems, <br />
-          from software and web applications to <br />
-          infrastructure and IoT environments.
+          {introduction.overview[0]} <br />
+          {introduction.overview[1]} <br />
+          {introduction.overview[2]}
         </p>
         <div className="desk-actions">
           <button onClick={() => open("Projects")}>
@@ -161,15 +128,18 @@ export function Monitor({ open, reading = false }) {
       </div>
       <CodeWindow />
       <div className="desk-skills">
-        {skills.map(([name, text, Icon]) => (
-          <button key={name} onClick={() => open(name)}>
-            <Icon />
-            <span>
-              {name}
-              <small>{text}</small>
-            </span>
-          </button>
-        ))}
+        {expertise.map(({ title: name, subtitle }) => {
+          const Icon = expertiseIcons[name];
+          return (
+            <button key={name} onClick={() => open(name)}>
+              <Icon />
+              <span>
+                {name}
+                <small>{subtitle}</small>
+              </span>
+            </button>
+          );
+        })}
       </div>
       <section className="desk-featured">
         <div>
@@ -205,7 +175,7 @@ export function Monitor({ open, reading = false }) {
           ))}
         </div>
         <div className="desk-pager">
-          {projects.map(({ title }, i) => (
+          {featuredProjects.map(({ title }, i) => (
             <button
               key={title}
               aria-label={"Show " + title + " first"}
@@ -220,39 +190,18 @@ export function Monitor({ open, reading = false }) {
 }
 
 export function Details({ section, open }) {
-  const project = projects.find((p) => p.title === section);
-  const skill = skills.find(([name]) => name === section);
   return (
-    <section className="desk-details">
-      <h2>{section}</h2>
-      {section === "Projects" &&
-        projects.map((p) => (
-          <button key={p.title} onClick={() => open(p.title)}>
-            {p.title} <ArrowUpRight />
-          </button>
-        ))}
-      {project && (
-        <>
-          <p>{project.detail}</p>
-          <button onClick={() => open("Projects")}>
-            All projects <ArrowRight />
-          </button>
-        </>
+    <section className="desk-details" aria-labelledby="desk-section-title">
+      <h2 id="desk-section-title" tabIndex={-1}>
+        {section}
+      </h2>
+      {section === "Contact" && <ContactDetails />}
+      {section === "CV" && <CvDetails />}
+      {section !== "Contact" && section !== "CV" && (
+        <div className="portfolio-records">
+          <PortfolioDetails section={section} open={open} />
+        </div>
       )}
-      {skill && <p>{skill[3]}</p>}
-      {sections[section] && <p>{sections[section]}</p>}
-      {section === "Experience" && <p>Vice President · IEEE DUTh Student Branch · 2023–2025</p>}
-      {section === "Contact" && (
-        <>
-          <a href="mailto:argi.gkanatsios@outlook.com">argi.gkanatsios@outlook.com</a>
-          <a href="https://www.linkedin.com/in/argyrios-gkanatsios-a933a12a6/">
-            LinkedIn <ArrowUpRight />
-          </a>
-        </>
-      )}
-      <a href="/">
-        Open full portfolio <ArrowRight />
-      </a>
     </section>
   );
 }

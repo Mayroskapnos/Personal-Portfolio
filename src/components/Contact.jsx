@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import emailjs from "@emailjs/browser";
+import { contact, topics as projectChannels } from "../content/contact";
+import { sendContact } from "../contact/sendContact";
 import {
   At,
   Broadcast,
@@ -18,16 +19,8 @@ const formInitialDetails = {
   lastName: "",
   email: "",
   phone: "",
-  topic: "Cybersecurity",
+  topic: projectChannels[0],
   message: ""
-};
-
-const projectChannels = ["Cybersecurity", "Software", "Collaboration"];
-
-const emailJsConfig = {
-  serviceId: import.meta.env.REACT_APP_EMAILJS_SERVICE_ID,
-  templateId: import.meta.env.REACT_APP_EMAILJS_TEMPLATE_ID,
-  publicKey: import.meta.env.REACT_APP_EMAILJS_PUBLIC_KEY
 };
 
 const TransmissionField = ({
@@ -103,84 +96,20 @@ export const Contact = () => {
     event.preventDefault();
     setPhase("transmitting");
     setStatus({});
-    const endpoint = import.meta.env.REACT_APP_CONTACT_API_URL;
-    const isEmailJsConfigured = Object.values(emailJsConfig).every(Boolean);
-
     try {
-      if (isEmailJsConfigured) {
-        await emailjs.send(
-          emailJsConfig.serviceId,
-          emailJsConfig.templateId,
-          {
-            first_name: formDetails.firstName,
-            last_name: formDetails.lastName,
-            sender_name: `${formDetails.firstName} ${formDetails.lastName}`.trim(),
-            reply_to: formDetails.email,
-            visitor_email: formDetails.email,
-            phone: formDetails.phone || "Not provided",
-            topic: formDetails.topic,
-            message: formDetails.message
-          },
-          { publicKey: emailJsConfig.publicKey }
-        );
-
-        setPhase("ready");
-        setStatus({ success: true, message: "Transmission received successfully." });
-        setFormDetails(formInitialDetails);
-        return;
-      }
-
-      if (!endpoint) {
-        const subject = encodeURIComponent(
-          `[${formDetails.topic}] Portfolio contact from ${formDetails.firstName} ${formDetails.lastName}`
-        );
-        const body = encodeURIComponent(
-          `Transmission: ${packetId}\n` +
-          `Topic: ${formDetails.topic}\n` +
-          `Name: ${formDetails.firstName} ${formDetails.lastName}\n` +
-          `Email: ${formDetails.email}\n` +
-          `Phone: ${formDetails.phone || "Not provided"}\n\n` +
-          formDetails.message
-        );
-        window.location.href = `mailto:argi.gkanatsios@outlook.com?subject=${subject}&body=${body}`;
-        setPhase("ready");
-        setStatus({
-          success: true,
-          message: "Transmission prepared. Your email application is ready."
-        });
-        return;
-      }
-
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json;charset=utf-8"
-        },
-        body: JSON.stringify(formDetails)
-      });
-
-      if (!response.ok) {
-        throw new Error("Contact request failed");
-      }
-
-      const result = await response.json();
-      if (result.code === 200 || result.status === "Message Sent") {
-        setPhase("ready");
-        setStatus({ success: true, message: "Transmission received successfully." });
-        setFormDetails(formInitialDetails);
-      } else {
-        throw new Error("Contact request failed");
-      }
-    } catch (error) {
-      console.error("EmailJS contact submission failed:", error);
-      setPhase("error");
-      const errorDetails = error?.text || error?.message;
+      const draft = await sendContact(formDetails, packetId);
+      if (draft) window.location.href = draft;
+      else setFormDetails(formInitialDetails);
+      setPhase("ready");
       setStatus({
-        success: false,
-        message: errorDetails
-          ? `Transmission interrupted: ${errorDetails}`
-          : "Transmission interrupted. Please use the direct email channel."
+        success: true,
+        message: draft
+          ? "Transmission prepared. Your email application is ready."
+          : "Transmission received successfully."
       });
+    } catch {
+      setPhase("error");
+      setStatus({ success: false, message: "Transmission interrupted. Please use the direct email channel." });
     }
   };
 
@@ -284,13 +213,13 @@ export const Contact = () => {
             <div className="contact-direct mt-5 grid gap-3">
               {[
                 {
-                  href: "mailto:argi.gkanatsios@outlook.com",
+                  href: `mailto:${contact.email}`,
                   icon: Envelope,
                   label: "Email uplink",
-                  text: "argi.gkanatsios@outlook.com"
+                  text: contact.email
                 },
                 {
-                  href: "https://www.linkedin.com/in/argyrios-gkanatsios-a933a12a6/",
+                  href: contact.linkedin,
                   icon: Linkedin,
                   label: "Professional network",
                   text: "LinkedIn profile",

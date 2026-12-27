@@ -489,6 +489,8 @@
   background: #ff8a00;
 }
 .desk-reader {
+  padding: 0;
+  scroll-padding-top: 68px;
   margin: auto;
   overflow: auto;
   background: #100e1a;
@@ -520,9 +522,102 @@
   gap: 10px;
 }
 .desk-details {
-  width: min(91vw, 540px);
-  padding: 28px;
+  width: min(92vw, 760px);
+  padding: clamp(16px, 4vw, 32px);
+  overflow-wrap: anywhere;
   font-size: 17px;
+}
+.desk-flat {
+  overflow: auto;
+  width: 100%;
+  height: 100%;
+}
+.desk-flat > * {
+  margin-inline: auto;
+  max-width: min(92vw, 760px);
+}
+.desk-sections,
+.desk-direct {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+}
+.desk-sections {
+  max-width: min(92vw, 760px);
+  padding: 6px clamp(16px, 4vw, 32px);
+  background: #171522;
+  border-bottom: 1px solid #ffffff1f;
+}
+.desk-sections button {
+  min-height: 44px;
+  font-size: 16px;
+}
+.desk-sections button:is(:hover, [aria-current]) {
+  color: #ffad46;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.desk-direct a {
+  min-width: 0;
+  max-width: 100%;
+}
+.desk-document iframe {
+  width: 100%;
+  height: min(65dvh, 760px);
+  margin-top: 12px;
+  border: 0;
+}
+.desk-contact legend {
+  font-weight: 700;
+  font-size: 21px;
+  padding: 18px 0 12px;
+}
+.desk-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.desk-fields label:last-child {
+  grid-column: 1 / -1;
+}
+.desk-fields :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  border: 1px solid #6e637e;
+  border-radius: 9px;
+  padding: 10px 12px;
+  margin-top: 5px;
+  background: #1d192a;
+  color: white;
+  font-size: 16px;
+  color-scheme: dark;
+}
+.desk-fields :is(input, select, textarea):focus-visible {
+  outline: 3px solid #ffc264;
+  outline-offset: 2px;
+}
+.desk-fields small {
+  color: #c9c4d6;
+}
+.desk-contact button[type="submit"] {
+  background: var(--amber);
+  color: #120a04;
+  font-weight: bold;
+  padding: 12px 22px;
+  border-radius: 24px;
+  margin-block: 16px;
+}
+.desk-contact [role="alert"] {
+  color: #ffb59d;
+}
+@media (max-width: 560px) {
+  .desk-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-document iframe {
+    display: none;
+  }
 }
 .desk-details h2 {
   font-size: 28px;

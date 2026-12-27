@@ -1,0 +1,80 @@
+.portfolio-records {
+  color: #e2dfec;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.portfolio-records h3,
+.portfolio-records h4,
+.portfolio-records strong {
+  color: #faf9fc;
+  font-weight: 700;
+  line-height: 1.32;
+}
+
+.portfolio-records h3 {
+  margin: 1.4em 0 0.6em;
+  font-size: 1.17em;
+}
+
+.portfolio-records .record-entry h3,
+.portfolio-records .record-entry h4 {
+  margin: 0 0 0.28em;
+}
+
+.portfolio-records .record-meta {
+  color: #beb9ce;
+  font-size: 0.93em;
+}
+
+.portfolio-records .record-entry p,
+.portfolio-records .record-projects p,
+.portfolio-records .record-credentials p {
+  margin: 0.28em 0 0;
+}
+
+.portfolio-records .record-entry,
+.portfolio-records .record-projects li,
+.portfolio-records .record-credentials li {
+  padding: 0.85em 0;
+  border-bottom: 1px solid #ffffff20;
+}
+
+.portfolio-records .record-entry:first-child,
+.portfolio-records .record-projects li:first-child,
+.portfolio-records .record-credentials li:first-child {
+  padding-top: 0;
+}
+
+.portfolio-records .record-list {
+  list-style: disc;
+  padding-left: 1.25em;
+  margin-bottom: 0.7em;
+}
+
+.portfolio-records .record-list li + li {
+  margin-top: 0.42em;
+}
+
+.portfolio-records .record-list li::marker {
+  color: var(--amber);
+}
+
+.desk-details .portfolio-records button {
+  min-height: 44px;
+  max-width: 100%;
+  padding-block: 0.42em;
+  font-weight: 700;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.portfolio-records button svg {
+  flex-shrink: 0;
+}
+
+.portfolio-records .record-projects button {
+  width: 100%;
+  justify-content: space-between;
+  font-size: 1.1em;
+}
